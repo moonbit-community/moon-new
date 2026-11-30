@@ -111,6 +111,6 @@ fn validate_paths(entries : Array[Entry]) -> Unit raise TemplateError {
       }
       directories[parent] = path
     }
-    paths.add(path)
+    paths.insert(path)
   }
 }

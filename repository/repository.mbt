@@ -120,7 +120,7 @@ fn read_commit(
     guard !seen.contains(commit.id) else {
       raise @object.GitError::InvalidObject("Cyclic annotated tag: \{id}")
     }
-    seen.add(commit.id)
+    seen.insert(commit.id)
     guard @git.parse_tag_object(@utf8.decode(commit.data)) is Some(target) else {
       raise @object.GitError::InvalidObject(
         "Invalid annotated tag: \{commit.id}",

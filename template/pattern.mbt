@@ -195,33 +195,33 @@ fn consume(
         Literal(bytes) =>
           if pos + bytes.length() <= text.length() &&
             text[pos:pos + bytes.length()] == bytes[:] {
-            next.add(pos + bytes.length())
+            next.insert(pos + bytes.length())
           }
-        Any => if pos < text.length() && text[pos] != b'/' { next.add(pos + 1) }
+        Any => if pos < text.length() && text[pos] != b'/' { next.insert(pos + 1) }
         Class(negated, ranges) =>
           if pos < text.length() &&
             ranges.any(range => text[pos] >= range.0 && text[pos] <= range.1) !=
             negated {
-            next.add(pos + 1)
+            next.insert(pos + 1)
           }
         Star | Tree | TreePrefix => {
-          next.add(pos)
+          next.insert(pos)
           for end in pos..<text.length() {
             if token is Star && text[end] == b'/' {
               break
             }
             if !(token is TreePrefix) || text[end] == b'/' {
-              next.add(end + 1)
+              next.insert(end + 1)
             }
           }
         }
         Alternatives(branches) => {
           if branches.is_empty() {
-            next.add(pos)
+            next.insert(pos)
           }
           for branch in branches {
             for end in consume(branch, text, Set([pos])) {
-              next.add(end)
+              next.insert(end)
             }
           }
         }
