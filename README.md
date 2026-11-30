@@ -18,6 +18,7 @@ moon-new <PATH> --template <SOURCE> [--subdir <PATH_IN_REPO>]
          [--branch <BRANCH> | --tag <TAG> | --rev <COMMIT>]
          [--user <USER>] [--name <NAME>] [-q | --quiet]
 moon-new -h | --help
+moon-new -V | --version
 ```
 
 The destination must be absent or completely empty. `--name` overrides the project name inferred from the destination. The username comes from `--user`, then MoonBit login credentials, then the default `username`.

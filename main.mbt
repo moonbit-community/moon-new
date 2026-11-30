@@ -3,6 +3,7 @@ async fn main {
   let command = @argparse.Command(
     "moon-new",
     about="Create a MoonBit project from the default template or a Git repository.",
+    version=MODULE_VERSION,
     flags=[
       FlagArg("quiet", short='q', long="quiet", about="Hide success output"),
     ],

@@ -55,6 +55,9 @@ async test "package assets regenerate, build, and create a runnable project" {
     )
     @fs.remove(source + relative)
   }
+  let version_source = @fs.read_file(source + "/version.mbt").text()
+  assert_eq(version_source, @fs.read_file(repository + "/version.mbt").text())
+  @fs.remove(source + "/version.mbt")
   assert_false(@fs.exists(source + "/tests"))
   assert_false(@fs.exists(source + "/_build"))
   ignore(checked("moon", ["build", "--target", "wasm"], cwd=source))
@@ -68,6 +71,11 @@ async test "package assets regenerate, build, and create a runnable project" {
   }
   let artifact = source + "/_build/wasm/debug/build/moon-new.wasm"
   assert_true(@fs.exists(artifact))
+  assert_eq(@fs.read_file(source + "/version.mbt").text(), version_source)
+  for flag in ["--version", "-V"] {
+    let version = checked("moonrun", [artifact, "--", flag], cwd=temporary).trim()
+    assert_eq(version_source, "const MODULE_VERSION = \"\{version}\"\n")
+  }
   let destination = temporary + "/generated"
   ignore(
     checked(
