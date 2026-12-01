@@ -1,30 +1,39 @@
 ///|
 async fn main {
+  let options = cli_options()
+  if @env.args() is [_, "--completion-spec"] {
+    @stdio.stdout.write(completion_spec(options).stringify() + "\n")
+    return
+  }
   let command = @argparse.Command(
     "moon-new",
     about="Create a MoonBit project from the default template or a Git repository.",
     version=MODULE_VERSION,
-    flags=[
-      FlagArg("quiet", short='q', long="quiet", about="Hide success output"),
+    flags=options.filter_map(option => {
+      guard option.value is Flag else { return None }
+      Some(
+        FlagArg(
+          option.long,
+          short?=option.short,
+          long=option.long,
+          about=option.about,
+        ),
+      )
+    }),
+    options=options.filter_map(option => {
+      guard !(option.value is Flag) else { return None }
+      Some(
+        OptionArg(
+          option.long,
+          short?=option.short,
+          long=option.long,
+          about=option.about,
+        ),
+      )
+    }),
+    positionals=[
+      PositionArg(DESTINATION_ARG, num_args=@argparse.ValueRange::single()),
     ],
-    options=[
-      OptionArg(
-        "template",
-        long="template",
-        about="Public HTTPS URL, local Git repository, or GitHub owner/repo",
-      ),
-      OptionArg(
-        "subdir",
-        long="subdir",
-        about="Template subdirectory within the repository",
-      ),
-      OptionArg("branch", long="branch", about="Select a branch"),
-      OptionArg("tag", long="tag", about="Select a tag"),
-      OptionArg("rev", long="rev", about="Select a full commit hash"),
-      OptionArg("user", long="user", about="Module username"),
-      OptionArg("name", long="name", about="Project name"),
-    ],
-    positionals=[PositionArg("PATH", num_args=@argparse.ValueRange::single())],
   )
   let matches = command.parse() catch {
     error => {
@@ -32,7 +41,7 @@ async fn main {
       @env.exit(2)
     }
   }
-  let destination = matches.values["PATH"][0]
+  let destination = matches.values[DESTINATION_ARG][0]
   let user = matches.values.get("user").map(values => values[0])
   let name = matches.values.get("name").map(values => values[0])
   let template = matches.values.get("template").map(values => values[0])
