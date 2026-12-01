@@ -1,4 +1,41 @@
 ///|
+async test "CLI describes its completion arguments without creating a project" {
+  let s = Sandbox::new()
+  defer s.cleanup()
+  let result = s.run(["--completion-spec"])
+  assert_eq(result.status, 0, msg=result.stderr)
+  assert_eq(result.stderr, "")
+  let version = s.run(["--version"])
+  assert_eq(version.status, 0, msg=version.stderr)
+  guard @json.parse(result.stdout)
+    is {
+      "version": String(spec_version),
+      "destination": "PATH",
+      "options": Array(options),
+      ..
+    } else {
+    fail("invalid completion description: \{result.stdout}")
+  }
+  assert_eq(spec_version, version.stdout.trim().to_owned())
+  let names = options.map(option => {
+    guard option is { "long": String(name), .. } else {
+      fail("invalid completion option: \{option.stringify()}")
+    }
+    name
+  })
+  assert_eq(names, [
+    "quiet", "template", "subdir", "branch", "tag", "rev", "user", "name",
+  ])
+  assert_true(options[0] is { "short": "q", "value": "flag", .. })
+  assert_true(options[1] is { "value": "directory", .. })
+  assert_true(options[2] is { "value": "text", .. })
+  let help = s.run(["--help"])
+  assert_eq(help.status, 0, msg=help.stderr)
+  assert_false(help.stdout.contains("--completion-spec"))
+  assert_eq(@fs.readdir(s.root, include_hidden=true), [])
+}
+
+///|
 async test "CLI matches the independent default template fixture" {
   let s = Sandbox::new()
   defer s.cleanup()
