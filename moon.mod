@@ -1,6 +1,6 @@
 name = "moonbit-community/moon-new"
 
-version = "0.2.2"
+version = "0.2.3"
 
 readme = "README.md"
 
@@ -13,8 +13,8 @@ preferred_target = "wasm"
 description = "A MoonBit project generator with support for Git repository templates."
 
 import {
-  "moonbitlang/async@0.22.10",
-  "moonbitlang/x@0.5.9",
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/x@0.5.10",
   "moonbit-community/charclass@0.1.4",
   "mizchi/bit_protocol@0.50.0",
   "mizchi/bit_repo@0.50.0",

@@ -11,7 +11,7 @@ import {
   "moonbitlang/async",
   "moonbitlang/async/http",
   "moonbitlang/async/fs",
-  "moonbitlang/x/path",
+  "moonbitlang/core/path",
 }
 
 options(
