@@ -1,5 +1,5 @@
 ///|
-async fn main {
+fn main {
   let options = cli_options()
   if @env.args() is [_, "--completion-spec"] {
     @stdio.stdout.write(completion_spec(options).stringify() + "\n")
