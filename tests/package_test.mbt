@@ -21,8 +21,8 @@ async test "package assets regenerate, build, and create a runnable project" {
   }
   for name in ["moon.mod", "README.md", "LICENSE"] {
     assert_eq(
-      @fs.read_file(source + "/" + name).binary(),
-      @fs.read_file(repository + "/" + name).binary(),
+      @fs.read_binary(source + "/" + name),
+      @fs.read_binary(repository + "/" + name),
       msg=name,
     )
   }
@@ -37,8 +37,8 @@ async test "package assets regenerate, build, and create a runnable project" {
   ]
   for path in inputs {
     assert_eq(
-      @fs.read_file(source + "/template/assets/" + path).binary(),
-      @fs.read_file(repository + "/template/assets/" + path).binary(),
+      @fs.read_binary(source + "/template/assets/" + path),
+      @fs.read_binary(repository + "/template/assets/" + path),
       msg=path,
     )
   }
@@ -49,14 +49,14 @@ async test "package assets regenerate, build, and create a runnable project" {
   for name in generated {
     let relative = "/template/" + name
     assert_eq(
-      @fs.read_file(source + relative).binary(),
-      @fs.read_file(repository + relative).binary(),
+      @fs.read_binary(source + relative),
+      @fs.read_binary(repository + relative),
       msg=name,
     )
     @fs.remove(source + relative)
   }
-  let version_source = @fs.read_file(source + "/version.mbt").text()
-  assert_eq(version_source, @fs.read_file(repository + "/version.mbt").text())
+  let version_source = @fs.read_text(source + "/version.mbt")
+  assert_eq(version_source, @fs.read_text(repository + "/version.mbt"))
   @fs.remove(source + "/version.mbt")
   assert_false(@fs.exists(source + "/tests"))
   assert_false(@fs.exists(source + "/_build"))
@@ -64,14 +64,14 @@ async test "package assets regenerate, build, and create a runnable project" {
   for name in generated {
     let relative = "/template/" + name
     assert_eq(
-      @fs.read_file(source + relative).binary(),
-      @fs.read_file(repository + relative).binary(),
+      @fs.read_binary(source + relative),
+      @fs.read_binary(repository + relative),
       msg=name,
     )
   }
   let artifact = source + "/_build/wasm/debug/build/moon-new.wasm"
   assert_true(@fs.exists(artifact))
-  assert_eq(@fs.read_file(source + "/version.mbt").text(), version_source)
+  assert_eq(@fs.read_text(source + "/version.mbt"), version_source)
   for flag in ["--version", "-V"] {
     let version = checked("moonrun", [artifact, "--", flag], cwd=temporary).trim()
     assert_eq(version_source, "const MODULE_VERSION = \"\{version}\"\n")

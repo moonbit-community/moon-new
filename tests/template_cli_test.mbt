@@ -20,14 +20,14 @@ async test "CLI generates a committed template with rendered paths and byte copi
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
   @fs.mkdir(source + "/{{module}}")
-  @fs.write_file(
+  @fs.write_text(
     source + "/moon.new.json",
     "{\"exclude\":[\"*.bin\",\"raw.txt\"]}",
   )
-  @fs.write_file(source + "/{{module}}/name.txt", "{{username}}/{{module}}")
-  @fs.write_file(source + "/{{module}}/data.bin", b"\x00\xff")
-  @fs.write_file(source + "/raw.txt", "{{unknown}}")
-  @fs.write_file(source + "/script", "#!/bin/sh\necho {{module}}\n")
+  @fs.write_text(source + "/{{module}}/name.txt", "{{username}}/{{module}}")
+  @fs.write_binary(source + "/{{module}}/data.bin", b"\x00\xff")
+  @fs.write_text(source + "/raw.txt", "{{unknown}}")
+  @fs.write_text(source + "/script", "#!/bin/sh\necho {{module}}\n")
   ignore(checked("git", ["add", "."], cwd=source))
   ignore(checked("git", ["update-index", "--chmod=+x", "script"], cwd=source))
   ignore(
@@ -40,8 +40,8 @@ async test "CLI generates a committed template with rendered paths and byte copi
       cwd=source,
     ),
   )
-  @fs.write_file(source + "/{{module}}/name.txt", "dirty")
-  @fs.write_file(source + "/untracked", "omit")
+  @fs.write_text(source + "/{{module}}/name.txt", "dirty")
+  @fs.write_text(source + "/untracked", "omit")
   s.env["PATH"] = ""
   let result = s.run([
     "out", "--template", "./source", "--user", "alice", "--name", "demo", "-q",
@@ -50,7 +50,7 @@ async test "CLI generates a committed template with rendered paths and byte copi
   assert_eq(result.stdout, "")
   assert_eq(result.stderr, "")
   assert_eq(s.read("out/demo/name.txt"), "alice/demo")
-  assert_eq(@fs.read_file(s.root + "/out/demo/data.bin").binary(), b"\x00\xff")
+  assert_eq(@fs.read_binary(s.root + "/out/demo/data.bin"), b"\x00\xff")
   assert_eq(s.read("out/raw.txt"), "{{unknown}}")
   assert_eq(s.read("out/script"), "#!/bin/sh\necho demo\n")
   assert_false(s.exists("out/moon.new.json"))
@@ -86,10 +86,10 @@ async test "template failures report source paths and leave destinations untouch
       if !@fs.exists(parent) {
         @fs.mkdir(parent, recursive=true)
       }
-      @fs.write_file(full, content)
+      @fs.write_text(full, content)
     }
   }
-  @fs.write_file(source + "/binary/file.txt", b"\xff")
+  @fs.write_binary(source + "/binary/file.txt", b"\xff")
   commit_template(source)
   for (name, _, message) in cases {
     let destination = "out-" + name
@@ -136,9 +136,9 @@ async fn add_template_link(
   target : String,
 ) -> Unit {
   let directory = @fs.tmpdir(prefix="moon-new-link-")
-  defer @fs.rmdir(directory, recursive=true)
+  defer @fs.remove(directory, recursive=true)
   let file = directory + "/target"
-  @fs.write_file(file, target)
+  @fs.write_text(file, target)
   let hash = checked("git", ["hash-object", "-w", file], cwd=source)
     .trim()
     .to_owned()
@@ -158,7 +158,7 @@ async test "CLI preserves expanded relative, dangling and external symbolic link
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
   @fs.mkdir(source + "/dir")
-  @fs.write_file(source + "/dir/{{module}}.txt", "{{module}}")
+  @fs.write_text(source + "/dir/{{module}}.txt", "{{module}}")
   commit_template(source)
   add_template_link(source, "dir/readme", "{{module}}.txt")
   add_template_link(source, "directory", "dir")
@@ -176,7 +176,7 @@ async test "CLI preserves expanded relative, dangling and external symbolic link
       cwd=source,
     ),
   )
-  @fs.write_file(s.root + "/outside", "do not copy")
+  @fs.write_text(s.root + "/outside", "do not copy")
   let result = s.run([
     "out", "--template", "./source", "--name", "demo", "--user", "alice",
   ])
@@ -229,7 +229,7 @@ async test "failed symlinks warn without copying or aborting generation" {
   let prefix = "./".repeat(40000)
   for name in ["file", "directory", "revisit", "missing", "external", "cycle"] {
     @fs.mkdir(source + "/" + name + "/dir", recursive=true)
-    @fs.write_file(source + "/" + name + "/dir/data", "{{module}}")
+    @fs.write_text(source + "/" + name + "/dir/data", "{{module}}")
   }
   commit_template(source)
   add_template_link(source, "file/link", prefix + "dir/data")
@@ -250,7 +250,7 @@ async test "failed symlinks warn without copying or aborting generation" {
       cwd=source,
     ),
   )
-  @fs.write_file(s.root + "/outside", "keep")
+  @fs.write_text(s.root + "/outside", "keep")
   for name in ["file", "directory", "revisit", "missing", "external", "cycle"] {
     for quiet in [false, true] {
       let destination = "out-" + name + (if quiet { "-quiet" } else { "" })
@@ -300,7 +300,7 @@ async test "case aliases in symbolic links remain output collisions" {
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
   @fs.mkdir(source + "/dir")
-  @fs.write_file(source + "/dir/file", "payload")
+  @fs.write_text(source + "/dir/file", "payload")
   commit_template(source)
   add_template_link(source, "Alias", "../outside")
   add_template_link(source, "alias", "dir")
@@ -315,7 +315,7 @@ async test "case aliases in symbolic links remain output collisions" {
     ),
   )
   @fs.mkdir(s.root + "/outside")
-  @fs.write_file(s.root + "/probe", "")
+  @fs.write_text(s.root + "/probe", "")
   let insensitive = s.exists("PROBE")
   let result = s.run(["out", "--template", "./source", "--user", "alice"])
   assert_eq(result.status, if insensitive { 1 } else { 0 }, msg=result.stderr)
@@ -331,15 +331,15 @@ async test "CLI forwards branch tag revision and subdirectory and keeps configur
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(source + "/moon.new.json", "{\"include\":[]}")
+  @fs.write_text(source + "/moon.new.json", "{\"include\":[]}")
   @fs.mkdir(source + "/example")
-  @fs.write_file(source + "/example/file", "first {{module}}")
+  @fs.write_text(source + "/example/file", "first {{module}}")
   commit_template(source)
   let revision = checked("git", ["rev-parse", "HEAD"], cwd=source)
     .trim()
     .to_owned()
   ignore(checked("git", ["tag", "v1"], cwd=source))
-  @fs.write_file(source + "/example/file", "second {{module}}")
+  @fs.write_text(source + "/example/file", "second {{module}}")
   commit_template(source)
   for
     (selector, value, expected) in [
@@ -364,8 +364,8 @@ async test "Git template write failures roll back files and preserve existing em
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(source + "/a-first", "created before failure")
-  @fs.write_file(source + "/{{module}}", "too long after rendering")
+  @fs.write_text(source + "/a-first", "created before failure")
+  @fs.write_text(source + "/{{module}}", "too long after rendering")
   commit_template(source)
   @fs.mkdir(s.root + "/empty")
   for destination in ["new/parents/out", "empty"] {
@@ -393,12 +393,12 @@ async test "quiet Git generation keeps config warnings and ignores source files 
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(
+  @fs.write_text(
     source + "/moon.new.json",
     "{\"include\":[],\"exclude\":[\"**\"],\"ignore\":[\"bad\"]}",
   )
-  @fs.write_file(source + "/bad", "{{unknown}}")
-  @fs.write_file(source + "/{{module}}.liquid", "{{unknown}}")
+  @fs.write_text(source + "/bad", "{{unknown}}")
+  @fs.write_text(source + "/{{module}}.liquid", "{{unknown}}")
   commit_template(source)
   let result = s.run([
     "out", "--template", "./source", "--name", "demo", "--user", "alice", "-q",
@@ -437,7 +437,7 @@ async test "case aliases in link ancestors cannot write outside the project" {
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(source + "/file", "payload")
+  @fs.write_text(source + "/file", "payload")
   commit_template(source)
   add_template_link(source, "Alias", "../outside")
   add_template_link(source, "alias/child", "target")
@@ -452,7 +452,7 @@ async test "case aliases in link ancestors cannot write outside the project" {
     ),
   )
   @fs.mkdir(s.root + "/outside")
-  @fs.write_file(s.root + "/probe", "")
+  @fs.write_text(s.root + "/probe", "")
   let insensitive = s.exists("PROBE")
   let result = s.run(["out", "--template", "./source", "--user", "alice"])
   assert_eq(result.status, if insensitive { 1 } else { 0 }, msg=result.stderr)

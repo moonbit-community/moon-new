@@ -67,7 +67,12 @@ async fn http_request(
     for key, value in headers {
       request_headers[CaseInsensitiveString(key)] = value
     }
-    let (response, data) = @http.request(url, verb, request_headers, body)
+    let (response, data) = @http.request_binary(
+      verb,
+      url,
+      body,
+      headers=request_headers,
+    )
     (@types.HttpResponse::new(response.code), data.binary())
   } catch {
     error => raise ProtocolError("Anonymous HTTPS request failed: \{error}")

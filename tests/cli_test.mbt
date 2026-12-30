@@ -40,7 +40,7 @@ async test "CLI matches the independent default template fixture" {
   let s = Sandbox::new()
   defer s.cleanup()
   let fixture = @json.parse(
-    @fs.read_file(root() + "/tests/fixtures/default.json").text(),
+    @fs.read_text(root() + "/tests/fixtures/default.json"),
   )
   guard fixture is { "files": Object(expected), "links": Object(links), .. } else {
     fail("invalid fixture")
@@ -53,7 +53,7 @@ async test "CLI matches the independent default template fixture" {
   for path, content in expected {
     guard content is String(text) else { fail("invalid fixture content") }
     assert_eq(
-      @fs.read_file(s.root + "/hello/" + path).binary(),
+      @fs.read_binary(s.root + "/hello/" + path),
       @utf8.encode(text),
       msg=path,
     )
@@ -96,13 +96,13 @@ async test "CLI credentials and explicit user" {
   defer s.cleanup()
   @fs.mkdir(s.env["MOON_HOME"])
   let credentials = s.env["MOON_HOME"] + "/credentials.json"
-  @fs.write_file(
+  @fs.write_text(
     credentials, "{\"token\":\"test-token\",\"username\":\"saved_user\"}",
   )
   let result = s.run(["saved"])
   assert_eq(result.status, 0, msg=result.stderr)
   assert_eq(s.read("saved/README.mbt.md"), "# saved_user/saved")
-  @fs.write_file(credentials, "not JSON")
+  @fs.write_text(credentials, "not JSON")
   let result = s.run(["explicit", "--user", "chosen"])
   assert_eq(result.status, 0, msg=result.stderr)
   assert_false(result.stderr.contains("credentials"))
@@ -129,14 +129,14 @@ async test "CLI destinations and quiet output" {
   s.assert_default_stderr("empty", result)
   for (name, hidden) in [("populated", ".DS_Store"), ("repository", ".git")] {
     @fs.mkdir(s.root + "/" + name)
-    @fs.write_file(s.root + "/" + name + "/" + hidden, "keep me")
+    @fs.write_text(s.root + "/" + name + "/" + hidden, "keep me")
     let result = s.run([name, "--user", "tester"])
     assert_eq(result.status, 1)
     assert_eq(result.stderr, "Error: Destination is not empty: \{name}\n")
     assert_eq(@fs.readdir(s.root + "/" + name, include_hidden=true), [hidden])
     assert_eq(s.read(name + "/" + hidden), "keep me")
   }
-  @fs.write_file(s.root + "/regular", "keep me")
+  @fs.write_text(s.root + "/regular", "keep me")
   assert_eq(s.run(["regular", "--user", "tester"]).status, 1)
   assert_eq(s.read("regular"), "keep me")
 }
@@ -193,7 +193,7 @@ async test "CLI strict credential schema" {
       "{\"username\":\"saved\"}", "{\"token\":123,\"username\":\"saved\"}", "{\"token\":\"secret\",\"username\":123}",
       "{\"token\":\"secret\",\"username\":\"saved\",}", "{/*comment*/\"token\":\"secret\",\"username\":\"saved\"}",
     ] {
-    @fs.write_file(credentials, document)
+    @fs.write_text(credentials, document)
     let name = "invalid_\{index}"
     let result = s.run([name, "-q"])
     assert_eq(result.status, 0, msg=result.stderr)
@@ -214,7 +214,7 @@ async test "CLI strict credential schema" {
     index, document in [
       "{\"token\":\"secret\"}", "{\"token\":\"secret\",\"username\":null}",
     ] {
-    @fs.write_file(credentials, document)
+    @fs.write_text(credentials, document)
     let name = "absent_\{index}"
     let result = s.run([name, "-q"])
     assert_eq(result.status, 0, msg=result.stderr)
@@ -309,16 +309,16 @@ async test "CLI uses the configured Git branch and repository template without G
   let template = s.root + "/git template"
   @fs.mkdir(template + "/hooks", recursive=true)
   @fs.mkdir(template + "/info")
-  @fs.write_file(template + "/description", "Custom repository description\n")
-  @fs.write_file(template + "/hooks/pre-commit", "#!/bin/sh\nexit 0\n")
-  @fs.write_file(template + "/info/exclude", "local.log\n")
-  @fs.write_file(template + "/config", "[custom]\n  marker = from-template\n")
-  @fs.write_file(template + "/.hidden", "ignored")
+  @fs.write_text(template + "/description", "Custom repository description\n")
+  @fs.write_text(template + "/hooks/pre-commit", "#!/bin/sh\nexit 0\n")
+  @fs.write_text(template + "/info/exclude", "local.log\n")
+  @fs.write_text(template + "/config", "[custom]\n  marker = from-template\n")
+  @fs.write_text(template + "/.hidden", "ignored")
   if !windows() {
     @fs.chmod(template + "/hooks/pre-commit", 0o755)
   }
   let config = s.root + "/gitconfig"
-  @fs.write_file(
+  @fs.write_text(
     config, "[init]\n  defaultBranch = \"trunk\" # initial branch\n  templateDir = \"~/git template\"\n",
   )
   s.env["HOME"] = s.root
@@ -360,11 +360,11 @@ async test "CLI gives repository template config precedence over global Git conf
   defer s.cleanup()
   let template = s.root + "/git-template"
   @fs.mkdir(template)
-  @fs.write_file(
+  @fs.write_text(
     template + "/config",
     "[init]\n  defaultBranch = from-template\n",
   )
-  @fs.write_file(
+  @fs.write_text(
     s.root + "/gitconfig",
     "[init]\n  defaultBranch = from-global\n  templateDir = ../git-template\n",
   )
@@ -386,7 +386,7 @@ async test "CLI gives repository template config precedence over global Git conf
 async test "CLI warns about a missing configured Git template and initializes the repository" {
   let s = Sandbox::new()
   defer s.cleanup()
-  @fs.write_file(
+  @fs.write_text(
     s.root + "/gitconfig",
     "[init]\n  defaultBranch = trunk\n  templateDir = ../missing-template\n",
   )
@@ -405,12 +405,12 @@ async test "CLI reads Git initialization settings from XDG and home config in or
   let xdg = s.root + "/config"
   @fs.mkdir(xdg + "/git", recursive=true)
   @fs.mkdir(s.root + "/git-template")
-  @fs.write_file(s.root + "/git-template/description", "XDG template\n")
-  @fs.write_file(
+  @fs.write_text(s.root + "/git-template/description", "XDG template\n")
+  @fs.write_text(
     xdg + "/git/config",
     "[init]\n  defaultBranch = xdg\n  templateDir = ../git-template\n",
   )
-  @fs.write_file(s.root + "/.gitconfig", "[init]\n  defaultBranch = home\n")
+  @fs.write_text(s.root + "/.gitconfig", "[init]\n  defaultBranch = home\n")
   s.env.remove("GIT_CONFIG_GLOBAL")
   s.env["XDG_CONFIG_HOME"] = xdg
   s.env["HOME"] = s.root
@@ -442,7 +442,7 @@ async test "CLI dotdot cannot bypass destination checks" {
   let s = Sandbox::new()
   defer s.cleanup()
   @fs.mkdir(s.root + "/existing")
-  @fs.write_file(s.root + "/existing/unrelated.txt", "keep me")
+  @fs.write_text(s.root + "/existing/unrelated.txt", "keep me")
   let result = s.run(["missing/../existing", "--user", "tester", "-q"])
   assert_eq(result.status, 1)
   assert_true(result.stderr.contains("not empty"))
@@ -516,7 +516,7 @@ async test "CLI keeps all warnings in order when the destination is rejected" {
   let s = Sandbox::new()
   defer s.cleanup()
   @fs.mkdir(s.root + "/occupied")
-  @fs.write_file(s.root + "/occupied/keep", "original")
+  @fs.write_text(s.root + "/occupied/keep", "original")
   let result = s.run(["occupied", "--name", "sample_test", "-q"])
   assert_eq(result.status, 1)
   assert_eq(result.stdout, "")
@@ -544,7 +544,7 @@ async test "CLI credential diagnostics explain recovery without exposing credent
       ),
       ("{\"username\":\"do-not-print-token\"}", "Invalid credentials fields"),
     ] {
-    @fs.write_file(credentials, document)
+    @fs.write_text(credentials, document)
     let result = s.run(["invalid", "--name", "", "-q"])
     assert_eq(result.status, 1)
     assert_eq(result.stdout, "")
