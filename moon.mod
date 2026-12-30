@@ -13,7 +13,6 @@ preferred_target = "wasm"
 description = "A MoonBit project generator with support for Git repository templates."
 
 import {
-  "moonbitlang/async@0.22.11",
   "moonbitlang/x@0.5.10",
   "moonbit-community/charclass@0.1.4",
   "mizchi/bit_protocol@0.50.0",

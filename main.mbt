@@ -2,7 +2,7 @@
 fn main {
   let options = cli_options()
   if @env.args() is [_, "--completion-spec"] {
-    @stdio.stdout.write(completion_spec(options).stringify() + "\n")
+    @stdio.stdout.text.write(completion_spec(options).stringify() + "\n")
     return
   }
   let command = @argparse.Command(
@@ -37,7 +37,7 @@ fn main {
   )
   let matches = command.parse() catch {
     error => {
-      @stdio.stderr.write("Error: \{error}\n")
+      @stdio.stderr.text.write("Error: \{error}\n")
       @env.exit(2)
     }
   }
@@ -51,7 +51,7 @@ fn main {
   let rev = matches.values.get("rev").map(values => values[0])
   let selectors = [branch, tag, rev].filter(value => value is Some(_)).length()
   if selectors > 1 || (template is None && (selectors > 0 || subdir is Some(_))) {
-    @stdio.stderr.write(
+    @stdio.stderr.text.write(
       "Error: --branch, --tag and --rev are mutually exclusive; repository options require --template\n",
     )
     @env.exit(2)
@@ -74,28 +74,33 @@ fn main {
     error => Err(error)
   }
   for warning in warnings {
-    @stdio.stderr.write("Warning: \{warning}\n")
+    @stdio.stderr.text.write("Warning: \{warning}\n")
   }
   let result = match result {
     Ok(project) => project
     Err(error) => {
-      match error {
-        @os_error.OSError(_) =>
-          @stdio.stderr.write(
-            "Error: Could not create project at \{destination}.\nCaused by: \{error}\n",
+      let cause = match error {
+        @io.ReaderError::TransportError(inner, ..)
+        | @io.WriterError::TransportError(inner, ..) => inner
+        _ => error
+      }
+      match cause {
+        @os_error.OsError(_, ..) =>
+          @stdio.stderr.text.write(
+            "Error: Could not create project at \{destination}.\nCaused by: \{cause}\n",
           )
-        _ => @stdio.stderr.write("Error: \{error}\n")
+        _ => @stdio.stderr.text.write("Error: \{error}\n")
       }
       @env.exit(1)
     }
   }
   if !quiet {
     if result.git_initialized {
-      @stdio.stdout.write(
+      @stdio.stdout.text.write(
         "Initialized empty Git repository in \{destination}/.git/\n",
       )
     }
-    @stdio.stdout.write(
+    @stdio.stdout.text.write(
       "Created \{result.username}/\{result.name} at \{destination}\n",
     )
   }

@@ -19,7 +19,7 @@ priv enum CreatedPath {
 ///|
 async fn existing_kind(path : String) -> @fs.FileKind? {
   Some(@fs.kind(path, follow_symlink=false)) catch {
-    @os_error.OSError(_) as error if error.is_ENOENT() => None
+    @os_error.OsError(NotFound, ..) => None
     error => raise error
   }
 }
@@ -136,7 +136,7 @@ pub async fn create(
     errdefer (for entry in created.rev_iter() {
       match entry {
         File(path) => @fs.remove(path)
-        Directory(path) => @fs.rmdir(path)
+        Directory(path) => @fs.remove(path)
       }
     })
     ensure_directory(destination, created)

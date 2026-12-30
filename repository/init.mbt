@@ -43,7 +43,7 @@ pub async fn initialize(
   }
   let git_dir = root + "/.git"
   @fs.mkdir(git_dir, permission=0o777)
-  errdefer (@fs.rmdir(git_dir, recursive=true) catch { _ => () })
+  errdefer (@fs.remove(git_dir, recursive=true) catch { _ => () })
   if template is Some(path) && !path.is_empty() {
     let path = if @path.Path(path).is_absolute() {
       path
@@ -70,7 +70,7 @@ pub async fn initialize(
     raise @object.GitError::IoError("Invalid Git initial branch: \{branch}")
   }
   let template_config = if @fs.exists(config_path) {
-    Some(@fs.read_file(config_path).binary())
+    Some(@fs.read_binary(config_path))
   } else {
     None
   }
@@ -83,8 +83,8 @@ pub async fn initialize(
   })
   if template_config is Some(content) {
     // Keep the template's settings and give the generated core settings priority.
-    let generated = @fs.read_file(config_path).binary()
-    @fs.write_file(config_path, content + b"\n" + generated)
+    let generated = @fs.read_binary(config_path)
+    @fs.write_binary(config_path, content + b"\n" + generated)
   }
   true
 }
@@ -108,9 +108,9 @@ async fn copy_git_template(source : String, destination : String) -> Unit {
         } else {
           0o777
         }
-        @fs.write_file(
+        @fs.write_binary(
           to,
-          @fs.read_file(from),
+          @fs.read_binary(from),
           create_mode=CreateNew,
           permission~,
         )

@@ -4,8 +4,8 @@ async test "repository reads committed bytes and modes without a checkout" {
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(source + "/file.txt", "committed")
-  @fs.write_file(source + "/binary", b"\x00\xff")
+  @fs.write_text(source + "/file.txt", "committed")
+  @fs.write_binary(source + "/binary", b"\x00\xff")
   ignore(checked("git", ["add", "."], cwd=source))
   ignore(checked("git", ["update-index", "--chmod=+x", "file.txt"], cwd=source))
   ignore(
@@ -18,8 +18,8 @@ async test "repository reads committed bytes and modes without a checkout" {
       cwd=source,
     ),
   )
-  @fs.write_file(source + "/file.txt", "uncommitted")
-  @fs.write_file(source + "/untracked", "untracked")
+  @fs.write_text(source + "/file.txt", "uncommitted")
+  @fs.write_text(source + "/untracked", "untracked")
   let entries = @repository.load(source)
   assert_eq(entries.length(), 2)
   assert_true(
@@ -40,7 +40,7 @@ async test "repository supports bare repositories and linked worktrees" {
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(source + "/file", "committed")
+  @fs.write_text(source + "/file", "committed")
   ignore(checked("git", ["add", "."], cwd=source))
   ignore(
     checked(
@@ -71,8 +71,8 @@ async test "repository supports bare repositories and linked worktrees" {
 async test "repository initialization reports filesystem failure without removing project files" {
   let s = Sandbox::new()
   defer s.cleanup()
-  @fs.write_file(s.root + "/.git", "occupied")
-  @fs.write_file(s.root + "/project-file", "keep")
+  @fs.write_text(s.root + "/.git", "occupied")
+  @fs.write_text(s.root + "/project-file", "keep")
   try @repository.initialize(s.root) catch {
     error =>
       assert_true(error.to_string().contains(".git"), msg=error.to_string())
@@ -89,7 +89,7 @@ async test "template matching uses source paths, nearest matches and root-local 
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(source + "/moon.new.json", "{\"include\":[]}")
+  @fs.write_text(source + "/moon.new.json", "{\"include\":[]}")
   let cases : Array[(String, String, Array[String])] = [
     (
       "default",
@@ -122,13 +122,13 @@ async test "template matching uses source paths, nearest matches and root-local 
   ]
   for (name, config, _) in cases {
     @fs.mkdir(source + "/" + name + "/sub/deep", recursive=true)
-    @fs.write_file(source + "/" + name + "/moon.new.json", config)
+    @fs.write_text(source + "/" + name + "/moon.new.json", config)
     for file in ["root.txt", "sub/root.txt", "sub/deep/item", "{{module}}.txt"] {
-      @fs.write_file(source + "/" + name + "/" + file, "{{module}}")
+      @fs.write_text(source + "/" + name + "/" + file, "{{module}}")
     }
   }
   @fs.mkdir(source + "/no_config")
-  @fs.write_file(source + "/no_config/file", "{{module}}")
+  @fs.write_text(source + "/no_config/file", "{{module}}")
   ignore(checked("git", ["add", "."], cwd=source))
   ignore(
     checked(
@@ -181,7 +181,7 @@ async test "template validation rejects malformed config, binary rendering, subm
   defer s.cleanup()
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
-  @fs.write_file(source + "/file", "fixture")
+  @fs.write_text(source + "/file", "fixture")
   ignore(checked("git", ["add", "."], cwd=source))
   let identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
   ignore(checked("git", identity + ["commit", "-m", "base"], cwd=source))
@@ -201,20 +201,20 @@ async test "template validation rejects malformed config, binary rendering, subm
   ]
   for (name, config, _) in invalid {
     @fs.mkdir(source + "/" + name)
-    @fs.write_file(source + "/" + name + "/moon.new.json", config)
+    @fs.write_text(source + "/" + name + "/moon.new.json", config)
   }
-  @fs.write_file(source + "/binary/binary", b"\xff")
+  @fs.write_binary(source + "/binary/binary", b"\xff")
   let pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:" +
     "a".repeat(64) +
     "\nsize 123\n"
-  @fs.write_file(source + "/lfs/large", pointer)
+  @fs.write_text(source + "/lfs/large", pointer)
   @fs.mkdir(source + "/ignored")
-  @fs.write_file(
+  @fs.write_text(
     source + "/ignored/moon.new.json",
     "{\"ignore\":[\"vendor\",\"large\",\"binary\"]}",
   )
-  @fs.write_file(source + "/ignored/large", pointer)
-  @fs.write_file(source + "/ignored/binary", b"\xff")
+  @fs.write_text(source + "/ignored/large", pointer)
+  @fs.write_binary(source + "/ignored/binary", b"\xff")
   ignore(checked("git", ["add", "."], cwd=source))
   for path in ["submodule/vendor", "ignored/vendor"] {
     ignore(
@@ -260,12 +260,12 @@ async test "template rules distinguish byte copies, literal omissions and conten
   let source = s.root + "/source"
   @fs.mkdir(source + "/src")
   for name in ["keep.txt", "raw.txt", "omit.txt", "[x].txt", "x.txt"] {
-    @fs.write_file(source + "/src/" + name, "{{module}}")
+    @fs.write_text(source + "/src/" + name, "{{module}}")
   }
-  @fs.write_file(source + "/binary", b"\x00\xff")
+  @fs.write_binary(source + "/binary", b"\x00\xff")
   let config =
     #|{"include":["src/", "!src/raw.txt"],"exclude":["**"],"ignore":["src/[x].txt","missing"]}
-  @fs.write_file(source + "/moon.new.json", config)
+  @fs.write_text(source + "/moon.new.json", config)
   ignore(checked("git", ["add", "."], cwd=source))
   ignore(
     checked(
@@ -314,7 +314,7 @@ async test "repository selects packed refs, annotated tags, commits and subdirec
   ignore(checked("git", ["init", "-b", "main", "source"], cwd=s.root))
   let source = s.root + "/source"
   @fs.mkdir(source + "/nested")
-  @fs.write_file(source + "/nested/file", "first")
+  @fs.write_text(source + "/nested/file", "first")
   ignore(checked("git", ["add", "."], cwd=source))
   let identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
   ignore(checked("git", identity + ["commit", "-m", "first"], cwd=source))
@@ -324,7 +324,7 @@ async test "repository selects packed refs, annotated tags, commits and subdirec
   ignore(
     checked("git", identity + ["tag", "-a", "v1", "-m", "first"], cwd=source),
   )
-  @fs.write_file(source + "/nested/file", "second")
+  @fs.write_text(source + "/nested/file", "second")
   ignore(checked("git", identity + ["commit", "-am", "second"], cwd=source))
   ignore(checked("git", ["gc", "--prune=now"], cwd=source))
   let tagged = @repository.load(source, tag="v1", subdir="nested")

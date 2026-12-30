@@ -32,7 +32,7 @@ async fn existing_username(warnings : Array[String]) -> String? {
   let file = @fs.open(path, mode=ReadOnly) catch { _ => return None }
   defer file.close()
   try {
-    let value = @json.parse(file.read_all().text())
+    let value = @json.parse(file.text.read_all())
     match value {
       { "token": String(_), "username": String(username), .. } => Some(username)
       { "token": String(_), "username": Null, .. }
